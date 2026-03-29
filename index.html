@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoyageTrack — Travel Budget Management</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ============================================================
+       DESIGN SYSTEM — MORGAN STANLEY INSTITUTIONAL PALETTE
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* Brand */
+      --navy:          #003366;
+      --navy-dark:     #002244;
+      --navy-mid:      #1A4A7A;
+      --navy-light:    #E8EEF5;
+      --navy-faint:    #F0F4F8;
+      --gold:          #B8960C;
+      --gold-light:    #FAF3D0;
+      --slate:         #4A6FA5;
+      --slate-light:   #D6E2F0;
+
+      /* Semantic */
+      --gain:          #1A6B3C;   /* forest green — under budget */
+      --gain-bg:       #E8F4EE;
+      --loss:          #8B0000;   /* deep red — over budget */
+      --loss-bg:       #F5E5E5;
+      --warn:          #B8960C;
+      --warn-bg:       #FAF3D0;
+
+      /* Surfaces */
+      --bg:            #EAEEF3;
+      --surface:       #FFFFFF;
+      --surface-2:     #F4F4F4;   /* silver card fill */
+      --border:        #D4D9E1;
+      --border-strong: #B0BAC8;
+      --divider:       #E8ECF0;
+
+      /* Typography */
+      --text-1:        #1A1F2E;   /* near-black */
+      --text-2:        #4A5568;
+      --text-3:        #8A96A8;
+
+      /* Elevation */
+      --shadow-sm:  0 1px 3px rgba(0,27,58,0.07), 0 1px 2px rgba(0,27,58,0.04);
+      --shadow:     0 3px 10px rgba(0,27,58,0.09), 0 1px 3px rgba(0,27,58,0.05);
+      --shadow-md:  0 8px 24px rgba(0,27,58,0.12), 0 3px 8px rgba(0,27,58,0.06);
+      --shadow-nav: 0 1px 0 var(--border), 0 2px 8px rgba(0,27,58,0.05);
+
+      /* Shape — minimal per brief */
+      --radius:    3px;
+      --radius-sm: 2px;
+      --radius-lg: 4px;
+    }
+
+    body {
+      /* Sans-serif for body; headers override with serif */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    /* ============================================================
+       APP HEADER — solid navy, institutional
+       ============================================================ */
+    .app-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 0 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,27,58,0.4);
+      border-bottom: 1px solid var(--navy-dark);
+    }
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 0.7rem 0;
+    }
+
+    /* Serif logo — institutional authority */
+    .app-logo {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      color: #fff;
+    }
+    .app-logo-sep {
+      color: var(--gold);
+      margin: 0 0.35rem;
+      font-weight: 300;
+    }
+    .app-logo-sub {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 28px;
+      background: rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+
+    .trip-name-header {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .trip-name-header strong { font-size: 0.875rem; font-weight: 600; }
+    .trip-dest-header { font-size: 0.72rem; opacity: 0.55; margin-left: 0.4rem; }
+
+    .header-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+    .btn-header {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+      color: rgba(255,255,255,0.88);
+      padding: 0.38rem 0.85rem;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn-header:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.55);
+      color: #fff;
+    }
+
+    /* ============================================================
+       NAV TABS — clean white bar, navy active
+       ============================================================ */
+    .nav-tabs {
+      background: var(--surface);
+      border-bottom: 2px solid var(--navy);
+      position: sticky;
+      top: 57px;
+      z-index: 99;
+      box-shadow: var(--shadow-nav);
+    }
+    .nav-tabs-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      display: flex;
+    }
+    .nav-tab {
+      padding: 0.8rem 1.3rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .nav-tab:hover { color: var(--navy); }
+    .nav-tab.active {
+      color: var(--navy);
+      border-bottom-color: var(--navy);
+      font-weight: 700;
+    }
+
+    /* ============================================================
+       MAIN LAYOUT
+       ============================================================ */
+    .main { max-width: 1260px; margin: 0 auto; padding: 1.5rem; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .section { margin-bottom: 1.5rem; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.875rem;
+    }
+    /* Serif for section headers */
+    .section-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.01em;
+    }
+
+    /* ============================================================
+       GRID UTILITIES
+       ============================================================ */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    @media (max-width: 960px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 768px) {
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .grid-4, .grid-3 { grid-template-columns: 1fr 1fr; }
+      .main { padding: 1rem; }
+    }
+    @media (max-width: 420px) {
+      .grid-4, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* ============================================================
+       CARDS — white surface, 1px border, minimal radius, subtle shadow
+       ============================================================ */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 0.875rem 1.25rem;
+      border-bottom: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: var(--surface-2);
+    }
+    /* Serif for card titles */
+    .card-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.01em;
+    }
+    .card-body { padding: 1.25rem; }
+
+    /* ============================================================
+       STAT CARDS — KPI summary blocks
+       ============================================================ */
+    .stat-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      box-shadow: var(--shadow-sm);
+      padding: 1.1rem 1.25rem 1.1rem;
+      transition: box-shadow 0.15s;
+    }
+    .stat-card:hover { box-shadow: var(--shadow); }
+    .stat-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.45rem;
+    }
+    /* Tabular, serif numerals for large financial figures */
+    .stat-value {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-1);
+      line-height: 1.15;
+      margin-bottom: 0.3rem;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-sub { font-size: 0.75rem; color: var(--text-3); }
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-sm);
+      margin-top: 0.45rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge-success { background: var(--gain-bg); color: var(--gain); border: 1px solid #b8ddc9; }
+    .badge-danger  { background: var(--loss-bg); color: var(--loss); border: 1px solid #e0b0b0; }
+    .badge-warning { background: var(--warn-bg); color: var(--warn); border: 1px solid #e0d090; }
+    .badge-neutral { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+
+    /* ============================================================
+       PROGRESS BAR — square, institutional
+       ============================================================ */
+    .progress-wrap { margin-bottom: 0.75rem; }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.4rem;
+    }
+    .progress-label { font-size: 0.82rem; font-weight: 600; color: var(--text-1); }
+    .progress-pct {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 0.875rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-track {
+      height: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 1px;
+      transition: width 0.7s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ============================================================
+       CATEGORY CARDS (Budget tab)
+       ============================================================ */
+    .category-list { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .category-card {
+      background: var(--surface);
+      border-bottom: 1px solid var(--divider);
+      transition: background 0.12s;
+    }
+    .category-card:last-child { border-bottom: none; }
+    .category-card:hover { background: #FAFBFD; }
+    .category-card-top {
+      display: grid;
+      grid-template-columns: 4px 2.25rem 1fr auto auto auto;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.875rem 1rem;
+    }
+    .cat-side-bar { width: 4px; align-self: stretch; min-height: 36px; border-radius: 1px; }
+    .category-icon {
+      width: 2.25rem;
+      height: 2.25rem;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+    .category-info { min-width: 0; }
+    .category-name {
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--text-1);
+    }
+    .category-planned-label { font-size: 0.72rem; color: var(--text-3); margin-top: 1px; }
+    .category-nums { display: flex; flex-direction: column; align-items: flex-end; }
+    .category-actual-val {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-1);
+      font-variant-numeric: tabular-nums;
+    }
+    .category-planned-val { font-size: 0.72rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .category-diff-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      min-width: 80px;
+    }
+    .diff-amount {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 0.825rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .diff-pct { font-size: 0.68rem; font-weight: 600; margin-top: 2px; letter-spacing: 0.02em; }
+    .text-success { color: var(--gain); }
+    .text-danger  { color: var(--loss); }
+    .text-muted   { color: var(--text-3); }
+    .category-actions { display: flex; gap: 0.35rem; }
+    .category-progress { padding: 0 1rem 0.75rem 5.25rem; }
+    .cat-prog-track {
+      height: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .cat-prog-fill { height: 100%; border-radius: 1px; transition: width 0.5s ease; }
+    .category-notes-row { padding: 0.5rem 1rem 0.875rem 5.25rem; }
+    .notes-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.45rem 0.7rem;
+      font-size: 0.78rem;
+      color: var(--text-1);
+      resize: none;
+      font-family: inherit;
+      background: var(--surface-2);
+      transition: border-color 0.15s;
+    }
+    .notes-input:focus { outline: none; border-color: var(--navy); background: #fff; }
+    @media (max-width: 560px) {
+      .category-card-top { grid-template-columns: 4px 2rem 1fr auto; }
+      .category-diff-col { display: none; }
+      .category-progress, .category-notes-row { padding-left: 1rem; }
+    }
+
+    /* ============================================================
+       ICON BUTTONS
+       ============================================================ */
+    .btn-icon {
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      transition: all 0.12s;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+    .btn-icon:hover { background: var(--navy-light); border-color: var(--slate); color: var(--navy); }
+    .btn-icon.danger:hover { background: var(--loss-bg); border-color: var(--loss); color: var(--loss); }
+
+    /* ============================================================
+       CHARTS
+       ============================================================ */
+    .chart-wrap { position: relative; }
+    .chart-wrap-bar    { height: 340px; }
+    .chart-wrap-donut  { height: 280px; }
+
+    /* ============================================================
+       INSIGHT ROWS
+       ============================================================ */
+    .insight-list { display: flex; flex-direction: column; }
+    .insight-item {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      padding: 0.875rem 0;
+      border-bottom: 1px solid var(--divider);
+    }
+    .insight-item:last-child { border-bottom: none; }
+    .insight-icon {
+      width: 2.4rem;
+      height: 2.4rem;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .insight-text { flex: 1; min-width: 0; }
+    .insight-title { font-weight: 600; font-size: 0.85rem; color: var(--text-1); }
+    .insight-desc  { font-size: 0.75rem; color: var(--text-3); margin-top: 1px; }
+    .insight-val {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 0.875rem;
+      font-weight: 700;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================
+       TRIP OVERVIEW GRID (Budget tab display)
+       ============================================================ */
+    .trip-form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+    .trip-field-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.3rem;
+    }
+    .trip-field-val {
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--text-1);
+    }
+    .trip-field-val.large {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1.1rem;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 768px) { .trip-form-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .trip-form-grid { grid-template-columns: 1fr; } }
+
+    /* ============================================================
+       EXPENSE LOG
+       ============================================================ */
+    .expense-controls {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 160px;
+      padding: 0.52rem 0.875rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-family: inherit;
+      color: var(--text-1);
+      background: var(--surface);
+      transition: border-color 0.15s;
+    }
+    .search-input:focus { outline: none; border-color: var(--navy); }
+    .filter-select {
+      padding: 0.52rem 0.875rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-family: inherit;
+      color: var(--text-1);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .filter-select:focus { outline: none; border-color: var(--navy); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      background: var(--surface);
+    }
+    thead { background: var(--navy); }
+    th {
+      text-align: left;
+      padding: 0.7rem 1rem;
+      font-weight: 700;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.75);
+      border-bottom: none;
+      white-space: nowrap;
+    }
+    th.text-right { text-align: right; }
+    td {
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--divider);
+      color: var(--text-1);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--navy-faint); }
+
+    /* Financial columns right-aligned, tabular font */
+    .col-amount {
+      text-align: right;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-weight: 700;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .expense-desc { color: var(--text-2); }
+    .expense-date { color: var(--text-3); font-size: 0.78rem; white-space: nowrap; }
+    .expense-actions { display: flex; gap: 0.35rem; justify-content: flex-end; }
+
+    /* Category pill — rectangular, muted */
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.7rem;
+      font-weight: 600;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+    }
+
+    /* Table footer totals row */
+    .tfoot-row td {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-weight: 700;
+      font-size: 0.875rem;
+      background: var(--navy-light);
+      border-top: 2px solid var(--navy);
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================
+       EMPTY STATE
+       ============================================================ */
+    .empty-state { text-align: center; padding: 3rem 1rem; }
+    .empty-icon  { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.6; }
+    .empty-title { font-weight: 700; color: var(--text-2); margin-bottom: 0.35rem; font-size: 0.9rem; }
+    .empty-desc  { font-size: 0.8rem; color: var(--text-3); }
+
+    /* ============================================================
+       BUTTONS
+       ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.52rem 1rem;
+      border-radius: var(--radius);
+      border: none;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: all 0.15s;
+      font-family: inherit;
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      border: 1px solid var(--navy);
+    }
+    .btn-primary:hover { background: var(--navy-dark); border-color: var(--navy-dark); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-1);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--surface-2); border-color: var(--border-strong); }
+    .btn-danger-outline {
+      background: var(--surface);
+      color: var(--loss);
+      border: 1px solid var(--loss);
+    }
+    .btn-danger-outline:hover { background: var(--loss-bg); }
+    .btn-sm { padding: 0.38rem 0.8rem; font-size: 0.72rem; }
+
+    /* ============================================================
+       MODAL
+       ============================================================ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,20,50,0.6);
+      backdrop-filter: blur(3px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.18s, visibility 0.18s;
+    }
+    .modal-overlay.open { opacity: 1; visibility: visible; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      width: 100%;
+      max-width: 500px;
+      transform: translateY(12px);
+      transition: transform 0.2s;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header {
+      padding: 1rem 1.5rem 0.875rem;
+      border-bottom: 1px solid var(--divider);
+      background: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .modal-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+    .modal-close {
+      width: 1.9rem;
+      height: 1.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,0.25);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      color: rgba(255,255,255,0.7);
+      transition: all 0.15s;
+      line-height: 1;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.15); color: #fff; }
+    .modal-body { padding: 1.25rem 1.5rem; }
+    .modal-footer {
+      padding: 0.75rem 1.5rem 1.25rem;
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      border-top: 1px solid var(--divider);
+      background: var(--surface-2);
+    }
+
+    /* ============================================================
+       FORMS
+       ============================================================ */
+    .form-group { margin-bottom: 1rem; }
+    .form-group:last-child { margin-bottom: 0; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 420px) { .form-row { grid-template-columns: 1fr; } }
+    label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-2);
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    input[type="text"], input[type="number"], input[type="date"],
+    input[type="email"], select, textarea {
+      width: 100%;
+      padding: 0.58rem 0.875rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-family: inherit;
+      color: var(--text-1);
+      background: var(--surface);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(0,51,102,0.1);
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    .emoji-picker-row { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .emoji-opt {
+      width: 2.1rem;
+      height: 2.1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: all 0.12s;
+    }
+    .emoji-opt:hover, .emoji-opt.selected {
+      border-color: var(--navy);
+      background: var(--navy-light);
+      box-shadow: inset 0 0 0 1px var(--navy);
+    }
+
+    /* ============================================================
+       TOAST
+       ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: var(--navy);
+      color: #fff;
+      padding: 0.7rem 1.2rem;
+      border-radius: var(--radius);
+      border-left: 3px solid var(--gold);
+      font-size: 0.82rem;
+      font-weight: 500;
+      z-index: 2000;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: var(--shadow-md);
+      max-width: 300px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--gain); border-left-color: #0f4024; }
+    .toast.error   { background: var(--loss); border-left-color: #500000; }
+
+    /* ============================================================
+       SCROLLBARS
+       ============================================================ */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+    /* ============================================================
+       UTILITIES
+       ============================================================ */
+    .mt-1 { margin-top: 0.5rem; }
+    .text-right  { text-align: right; }
+    .hidden      { display: none !important; }
+    .rule        { height: 1px; background: var(--divider); margin: 1rem 0; }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       APP HEADER
+       ============================================================ -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <div class="app-logo">VoyageTrack<span class="app-logo-sep">|</span><span class="app-logo-sub">Travel Finance</span></div>
+      </div>
+      <div class="header-divider"></div>
+      <div class="trip-name-header" id="headerTripName">Loading…</div>
+      <div class="header-actions">
+        <button class="btn-header" onclick="openTripModal()">Edit Trip</button>
+        <button class="btn-header" onclick="exportCSV()">Export CSV</button>
+        <button class="btn-header" onclick="confirmReset()">Reset Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       NAV TABS
+       ============================================================ -->
+  <nav class="nav-tabs">
+    <div class="nav-tabs-inner">
+      <div class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</div>
+      <div class="nav-tab" data-tab="budget" onclick="switchTab('budget')">Budget</div>
+      <div class="nav-tab" data-tab="expenses" onclick="switchTab('expenses')">Expenses</div>
+    </div>
+  </nav>
+
+  <!-- ============================================================
+       MAIN CONTENT
+       ============================================================ -->
+  <main class="main">
+
+    <!-- ── TAB: DASHBOARD ──────────────────────────────────────── -->
+    <div id="tab-dashboard" class="tab-panel active">
+
+      <div class="section">
+        <div class="grid-4" id="statCards"></div>
+      </div>
+
+      <div class="section">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Budget Utilisation</span>
+          </div>
+          <div class="card-body">
+            <div id="overallProgress"></div>
+            <div class="rule"></div>
+            <div class="grid-2" id="perStats"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section grid-2" id="chartsRow">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Budget vs. Actual by Category</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap chart-wrap-bar">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Expenditure Breakdown</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap chart-wrap-donut">
+              <canvas id="donutChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Performance Summary</span>
+          </div>
+          <div class="card-body" style="padding:0 1.25rem">
+            <div class="insight-list" id="insightsList"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /dashboard -->
+
+    <!-- ── TAB: BUDGET ─────────────────────────────────────────── -->
+    <div id="tab-budget" class="tab-panel">
+
+      <div class="section">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Trip Overview</span>
+            <button class="btn btn-sm btn-primary" onclick="openTripModal()">Edit Trip</button>
+          </div>
+          <div class="card-body" id="tripOverviewDisplay"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">Budget Allocation</span>
+          <button class="btn btn-sm btn-primary" onclick="openCategoryModal()">+ Add Category</button>
+        </div>
+        <div class="category-list" id="categoryList"></div>
+      </div>
+
+    </div><!-- /budget -->
+
+    <!-- ── TAB: EXPENSES ───────────────────────────────────────── -->
+    <div id="tab-expenses" class="tab-panel">
+
+      <div class="section-header">
+        <span class="section-title">Expense Ledger</span>
+        <button class="btn btn-sm btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+      </div>
+
+      <div class="expense-controls">
+        <input type="text" class="search-input" id="expenseSearch"
+          placeholder="Search expenses…" oninput="renderExpenses()">
+        <select class="filter-select" id="categoryFilter" onchange="renderExpenses()">
+          <option value="">All Categories</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="exportCSV()">Export CSV</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th class="text-right">Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody"></tbody>
+          <tfoot  id="expenseTableFoot"></tfoot>
+        </table>
+      </div>
+
+    </div><!-- /expenses -->
+
+  </main>
+
+
+  <!-- ============================================================
+       MODAL: ADD / EDIT EXPENSE
+       ============================================================ -->
+  <div class="modal-overlay" id="expenseModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="expenseModalTitle">Add Expense</span>
+        <button class="modal-close" onclick="closeModal('expenseModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="expenseId">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="expDate">Date</label>
+            <input type="date" id="expDate">
+          </div>
+          <div class="form-group">
+            <label for="expAmount">Amount (USD)</label>
+            <input type="number" id="expAmount" min="0" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="expCategory">Category</label>
+          <select id="expCategory"></select>
+        </div>
+        <div class="form-group">
+          <label for="expDesc">Description</label>
+          <input type="text" id="expDesc" placeholder="e.g. Dinner at Trattoria da Enzo">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('expenseModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveExpense()">Save Expense</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: ADD / EDIT CATEGORY
+       ============================================================ -->
+  <div class="modal-overlay" id="categoryModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="categoryModalTitle">Add Category</span>
+        <button class="modal-close" onclick="closeModal('categoryModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="categoryId">
+        <div class="form-group">
+          <label>Icon</label>
+          <div class="emoji-picker-row" id="emojiPicker"></div>
+        </div>
+        <div class="form-group">
+          <label for="catName">Category Name</label>
+          <input type="text" id="catName" placeholder="e.g. Spa & Wellness">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="catPlanned">Planned Budget (USD)</label>
+            <input type="number" id="catPlanned" min="0" step="1" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label for="catColor">Accent Color</label>
+            <input type="color" id="catColor" value="#003366">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="catNotes">Notes (optional)</label>
+          <textarea id="catNotes" placeholder="Any notes about this budget category…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('categoryModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveCategory()">Save Category</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: EDIT TRIP
+       ============================================================ -->
+  <div class="modal-overlay" id="tripModal">
+    <div class="modal" style="max-width:560px">
+      <div class="modal-header">
+        <span class="modal-title">Edit Trip Details</span>
+        <button class="modal-close" onclick="closeModal('tripModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="tripName">Trip Name</label>
+          <input type="text" id="tripName" placeholder="e.g. Summer in Italy">
+        </div>
+        <div class="form-group">
+          <label for="tripDest">Destination</label>
+          <input type="text" id="tripDest" placeholder="e.g. Rome & Amalfi Coast, Italy">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tripStart">Departure Date</label>
+            <input type="date" id="tripStart">
+          </div>
+          <div class="form-group">
+            <label for="tripEnd">Return Date</label>
+            <input type="date" id="tripEnd">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tripTravelers">No. of Travelers</label>
+            <input type="number" id="tripTravelers" min="1" step="1" placeholder="2">
+          </div>
+          <div class="form-group">
+            <label for="tripBudget">Total Budget (USD)</label>
+            <input type="number" id="tripBudget" min="0" step="100" placeholder="5000">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('tripModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveTrip()">Save Trip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: CONFIRM RESET
+       ============================================================ -->
+  <div class="modal-overlay" id="resetModal">
+    <div class="modal" style="max-width:380px">
+      <div class="modal-header">
+        <span class="modal-title">Reset to Demo Data?</span>
+        <button class="modal-close" onclick="closeModal('resetModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.85rem;color:var(--text-2);line-height:1.65">
+          This will replace all current trip data, categories, and expenses with the original
+          sample data. <strong>This action cannot be undone.</strong>
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('resetModal')">Cancel</button>
+        <button class="btn btn-danger-outline" onclick="doReset()">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast"></div>
+
+
+  <script>
+    /* ==============================================================
+       SAMPLE DATA — professional palette matching institutional design
+       ============================================================== */
+    const SAMPLE_DATA = {
+      trip: {
+        name: "Mediterranean Dream",
+        destination: "Rome & Amalfi Coast, Italy",
+        startDate: "2026-06-15",
+        endDate:   "2026-06-25",
+        travelers: 2,
+        totalBudget: 6000
+      },
+      categories: [
+        { id:"cat-1", name:"Flights",           icon:"✈️",  planned:1200, notes:"Round trip from JFK", color:"#003366" },
+        { id:"cat-2", name:"Hotels / Lodging",  icon:"🏨",  planned:1800, notes:"3 nights Rome + 7 nights Amalfi", color:"#1B3A6B" },
+        { id:"cat-3", name:"Transportation",    icon:"🚌",  planned:300,  notes:"Trains, ferries, taxis", color:"#2E5989" },
+        { id:"cat-4", name:"Food & Drinks",     icon:"🍝",  planned:800,  notes:"Dining out + coffee & gelato", color:"#1A6B3C" },
+        { id:"cat-5", name:"Activities",        icon:"🎭",  planned:600,  notes:"Tours, museums, boat trips", color:"#B8960C" },
+        { id:"cat-6", name:"Shopping",          icon:"🛍️",  planned:500,  notes:"Souvenirs, ceramics, fashion", color:"#4A6FA5" },
+        { id:"cat-7", name:"Travel Insurance",  icon:"🛡️",  planned:200,  notes:"Both travelers covered", color:"#5B7FA6" },
+        { id:"cat-8", name:"Miscellaneous",     icon:"📦",  planned:600,  notes:"Buffer for unexpected costs", color:"#7A8EA6" }
+      ],
+      expenses: [
+        { id:"exp-1",  date:"2026-04-01", category:"cat-1", description:"Round trip flights JFK → FCO (×2)",  amount:1340 },
+        { id:"exp-2",  date:"2026-04-15", category:"cat-7", description:"Travel insurance policy (×2)",        amount:178  },
+        { id:"exp-3",  date:"2026-06-15", category:"cat-2", description:"Hotel Artemide, Rome (3 nights)",     amount:720  },
+        { id:"exp-4",  date:"2026-06-15", category:"cat-3", description:"Leonardo Express airport train",      amount:28   },
+        { id:"exp-5",  date:"2026-06-15", category:"cat-4", description:"Dinner – Trattoria da Enzo",          amount:85   },
+        { id:"exp-6",  date:"2026-06-16", category:"cat-5", description:"Colosseum & Roman Forum guided tour", amount:90   },
+        { id:"exp-7",  date:"2026-06-16", category:"cat-4", description:"Lunch near the Vatican",              amount:54   },
+        { id:"exp-8",  date:"2026-06-16", category:"cat-4", description:"Gelato & espresso stops",             amount:18   },
+        { id:"exp-9",  date:"2026-06-17", category:"cat-5", description:"Vatican Museums + Sistine Chapel",    amount:56   },
+        { id:"exp-10", date:"2026-06-17", category:"cat-6", description:"Leather goods at Campo de' Fiori",    amount:145  },
+        { id:"exp-11", date:"2026-06-18", category:"cat-3", description:"Trenitalia Rome → Naples",            amount:52   },
+        { id:"exp-12", date:"2026-06-18", category:"cat-3", description:"Ferry Naples → Positano",             amount:36   },
+        { id:"exp-13", date:"2026-06-18", category:"cat-2", description:"Casa Angelina hotel (7 nights)",      amount:1540 },
+        { id:"exp-14", date:"2026-06-19", category:"cat-5", description:"Private Amalfi Coast boat tour",      amount:120  },
+        { id:"exp-15", date:"2026-06-19", category:"cat-4", description:"Seafood dinner in Positano",          amount:112  },
+        { id:"exp-16", date:"2026-06-20", category:"cat-4", description:"Lunch, drinks & aperitivo",           amount:65   },
+        { id:"exp-17", date:"2026-06-21", category:"cat-6", description:"Hand-painted ceramics from Ravello",  amount:88   },
+        { id:"exp-18", date:"2026-06-21", category:"cat-4", description:"Pizza & wine tasting evening",        amount:74   },
+        { id:"exp-19", date:"2026-06-22", category:"cat-5", description:"Hike Path of the Gods (guide fee)",   amount:40   },
+        { id:"exp-20", date:"2026-06-23", category:"cat-4", description:"Limoncello tasting + market produce", amount:38   },
+        { id:"exp-21", date:"2026-06-24", category:"cat-8", description:"Pharmacy – sunscreen & travel meds",  amount:32   },
+        { id:"exp-22", date:"2026-06-24", category:"cat-3", description:"Taxi Praiano → Naples airport",       amount:95   }
+      ]
+    };
+
+    const EMOJI_OPTS = [
+      "✈️","🏨","🚌","🍝","🎭","🛍️","🛡️","📦","🚗","🚢","🏖️","🎒",
+      "🍷","☕","🎵","🏛️","🌄","🏔️","🤿","🚴","🎾","🛺","💊","🎁","💅","🎿","🏋️"
+    ];
+
+    /* ==============================================================
+       STATE & PERSISTENCE
+       ============================================================== */
+    const STORAGE_KEY = "voyagetrack_v2";
+    let state = {};
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          state = JSON.parse(saved);
+        } else {
+          state = JSON.parse(JSON.stringify(SAMPLE_DATA));
+          saveState();
+        }
+      } catch (e) {
+        state = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    /* ==============================================================
+       FORMATTING UTILITIES
+       All financial figures: $1,234.56 — tabular, right-aligned.
+       ============================================================== */
+
+    /**
+     * Format any dollar amount with commas and exactly 2 decimal places.
+     * e.g. 1234.5 → "$1,234.50"
+     */
+    function fmt(amount) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(amount);
+    }
+
+    /** Alias — fmt() is already full precision; kept for clarity at call sites. */
+    const fmtFull = fmt;
+
+    /** Format a percentage to one decimal place, with optional leading sign. */
+    function fmtPct(val, showSign = false) {
+      const sign = showSign && val > 0 ? "+" : "";
+      return sign + val.toFixed(1) + "%";
+    }
+
+    /** Format YYYY-MM-DD → "Jun 15, 2026" */
+    function fmtDate(dateStr) {
+      if (!dateStr) return "—";
+      const [y,m,d] = dateStr.split("-").map(Number);
+      return new Date(y,m-1,d).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" });
+    }
+
+    /* ==============================================================
+       TRIP UTILITIES
+       ============================================================== */
+    function tripDays() {
+      try {
+        const s = new Date(state.trip.startDate);
+        const e = new Date(state.trip.endDate);
+        const diff = Math.round((e - s) / 86400000) + 1;
+        return diff > 0 ? diff : 1;
+      } catch { return 1; }
+    }
+
+    function genId(prefix = "id") {
+      return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    }
+
+    /** Sum expenses per category id */
+    function actualByCategory() {
+      const map = {};
+      for (const cat of state.categories) map[cat.id] = 0;
+      for (const exp of state.expenses) {
+        if (map[exp.category] !== undefined) map[exp.category] += Number(exp.amount) || 0;
+      }
+      return map;
+    }
+
+    /** Compute all high-level statistics for the trip */
+    function tripStats() {
+      const actMap       = actualByCategory();
+      const totalPlanned = state.categories.reduce((s,c) => s + (Number(c.planned)||0), 0);
+      const totalActual  = state.expenses.reduce((s,e) => s + (Number(e.amount)||0), 0);
+      const budget       = Number(state.trip.totalBudget) || 0;
+      const remaining    = budget - totalActual;
+      const pctUsed      = budget > 0 ? Math.min(totalActual / budget * 100, 999) : 0;
+      const days         = tripDays();
+      const travelers    = Math.max(1, Number(state.trip.travelers)||1);
+
+      let overCat = null, overAmt = 0;
+      let underCat = null, underAmt = 0;
+
+      for (const cat of state.categories) {
+        const planned = Number(cat.planned)||0;
+        const actual  = actMap[cat.id]||0;
+        const diff    = actual - planned;
+        if (diff > overAmt)  { overAmt  = diff;  overCat  = cat; }
+        if (diff < underAmt) { underAmt = diff;  underCat = cat; }
+      }
+
+      return { totalPlanned, totalActual, budget, remaining, pctUsed, days, travelers,
+               perTraveler: totalActual / travelers,
+               perDay: totalActual / days,
+               overCat, overAmt, underCat, underAmt: Math.abs(underAmt) };
+    }
+
+    /* ==============================================================
+       TAB ROUTING
+       ============================================================== */
+    let activeTab = "dashboard";
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+      document.getElementById("tab-" + tab).classList.add("active");
+      document.querySelector(`.nav-tab[data-tab="${tab}"]`).classList.add("active");
+      renderTab(tab);
+    }
+
+    function renderTab(tab) {
+      if (tab === "dashboard") renderDashboard();
+      if (tab === "budget")    renderBudget();
+      if (tab === "expenses")  renderExpenses();
+    }
+
+    /* ==============================================================
+       RENDER: HEADER
+       ============================================================== */
+    function renderHeader() {
+      const el = document.getElementById("headerTripName");
+      el.innerHTML = `<strong>${esc(state.trip.name)}</strong>
+        <span class="trip-dest-header">— ${esc(state.trip.destination)}</span>`;
+    }
+
+    /* ==============================================================
+       RENDER: DASHBOARD
+       ============================================================== */
+    let barChartInst = null, donutChartInst = null;
+
+    function renderDashboard() {
+      const stats = tripStats();
+
+      /* ── KPI Stat Cards ── */
+      const remainCol   = stats.remaining >= 0 ? "var(--gain)" : "var(--loss)";
+      const remainBadge = stats.remaining >= 0
+        ? `<div class="stat-badge badge-success">▲ Under Budget</div>`
+        : `<div class="stat-badge badge-danger">▼ Over Budget</div>`;
+      const pctClass = stats.pctUsed < 75 ? "badge-success" : stats.pctUsed < 100 ? "badge-warning" : "badge-danger";
+
+      document.getElementById("statCards").innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Total Budget</div>
+          <div class="stat-value">${fmt(stats.budget)}</div>
+          <div class="stat-sub">${state.trip.travelers} traveler${state.trip.travelers!=1?"s":""} &bull; ${stats.days} days</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Expenditure</div>
+          <div class="stat-value">${fmt(stats.totalActual)}</div>
+          <div class="stat-sub">${state.expenses.length} transactions</div>
+          <div class="stat-badge ${pctClass}">${fmtPct(stats.pctUsed)} utilised</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">${stats.remaining >= 0 ? "Balance Remaining" : "Budget Overrun"}</div>
+          <div class="stat-value" style="color:${remainCol}">${fmt(Math.abs(stats.remaining))}</div>
+          <div class="stat-sub">of ${fmt(stats.budget)} allocated</div>
+          ${remainBadge}
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Category Allocation</div>
+          <div class="stat-value">${fmt(stats.totalPlanned)}</div>
+          <div class="stat-sub">Across ${state.categories.length} categories</div>
+        </div>
+      `;
+
+      /* ── Overall Progress Bar ── */
+      const pct      = Math.min(stats.pctUsed, 100);
+      const barColor = pct < 75 ? "var(--gain)" : pct < 100 ? "var(--warn)" : "var(--loss)";
+
+      document.getElementById("overallProgress").innerHTML = `
+        <div class="progress-wrap">
+          <div class="progress-header">
+            <span class="progress-label">Budget Utilisation — ${fmt(stats.totalActual)} of ${fmt(stats.budget)}</span>
+            <span class="progress-pct" style="color:${barColor}">${fmtPct(stats.pctUsed)}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%;background:${barColor}"></div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("perStats").innerHTML = `
+        <div>
+          <span style="font-size:0.72rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.08em">Per Traveler</span><br>
+          <span style="font-family:Georgia,serif;font-size:1.2rem;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums">${fmt(stats.perTraveler)}</span>
+        </div>
+        <div>
+          <span style="font-size:0.72rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.08em">Per Diem</span><br>
+          <span style="font-family:Georgia,serif;font-size:1.2rem;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums">${fmt(stats.perDay)}</span>
+        </div>
+      `;
+
+      renderCharts(stats);
+      renderInsights(stats);
+    }
+
+    /* ── Professional chart palette ── */
+    const CHART_PALETTE = [
+      "#003366", "#1B3A6B", "#2E5989", "#4A6FA5",
+      "#1A6B3C", "#B8960C", "#5B7FA6", "#7A8EA6"
+    ];
+
+    function renderCharts(stats) {
+      const actMap  = actualByCategory();
+      const cats    = state.categories;
+
+      const labels  = cats.map(c => c.name);
+      const planned = cats.map(c => Number(c.planned)||0);
+      const actual  = cats.map(c => actMap[c.id]||0);
+
+      /* Each category gets its stored color, falling back to palette */
+      const colors  = cats.map((c,i) => c.color || CHART_PALETTE[i % CHART_PALETTE.length]);
+
+      /* Planned bars: same color at 20% opacity with full-opacity border */
+      const colorsLt = colors.map(c => c + "30");
+
+      /* ── Horizontal Bar Chart ── */
+      const barCanvas = document.getElementById("barChart");
+      if (barChartInst) { barChartInst.destroy(); barChartInst = null; }
+      barChartInst = new Chart(barCanvas, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Planned",
+              data: planned,
+              backgroundColor: colorsLt,
+              borderColor: colors,
+              borderWidth: 1.5,
+              borderRadius: 0   /* sharp bars — institutional */
+            },
+            {
+              label: "Actual",
+              data: actual,
+              backgroundColor: colors,
+              borderRadius: 0
+            }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "top",
+              labels: {
+                font: { size: 11, family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" },
+                boxWidth: 10,
+                padding: 16,
+                color: "#4A5568"
+              }
+            },
+            tooltip: {
+              backgroundColor: "#1A1F2E",
+              titleFont: { size: 11 },
+              bodyFont: { size: 12, family: "Georgia, 'Times New Roman', serif" },
+              callbacks: {
+                label: ctx => ` ${ctx.dataset.label}: ${fmt(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: "#E8ECF0" },
+              ticks: {
+                callback: v => "$" + (v >= 1000 ? (v/1000).toFixed(0)+"k" : v),
+                font: { size: 10 },
+                color: "#8A96A8"
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { size: 10 }, color: "#4A5568" }
+            }
+          }
+        }
+      });
+
+      /* ── Doughnut Chart ── */
+      const donutData   = actual.filter(a => a > 0);
+      const donutLabels = labels.filter((_,i) => actual[i] > 0);
+      const donutColors = colors.filter((_,i) => actual[i] > 0);
+
+      const donutCanvas = document.getElementById("donutChart");
+      if (donutChartInst) { donutChartInst.destroy(); donutChartInst = null; }
+
+      if (donutData.length === 0) {
+        donutCanvas.parentElement.innerHTML = `
+          <div class="empty-state" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div class="empty-icon">📊</div>
+            <div class="empty-desc">No expenses recorded — add transactions to view allocation</div>
+          </div>`;
+        return;
+      }
+
+      donutChartInst = new Chart(donutCanvas, {
+        type: "doughnut",
+        data: {
+          labels: donutLabels,
+          datasets: [{
+            data: donutData,
+            backgroundColor: donutColors,
+            borderWidth: 2,
+            borderColor: "#fff"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "60%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                font: { size: 10, family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" },
+                boxWidth: 8,
+                padding: 10,
+                usePointStyle: true,
+                color: "#4A5568"
+              }
+            },
+            tooltip: {
+              backgroundColor: "#1A1F2E",
+              titleFont: { size: 11 },
+              bodyFont: { size: 12, family: "Georgia, 'Times New Roman', serif" },
+              callbacks: {
+                label: ctx => {
+                  const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+                  const pct   = (ctx.raw / total * 100).toFixed(1);
+                  return ` ${ctx.label}: ${fmt(ctx.raw)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderInsights(stats) {
+      const actMap = actualByCategory();
+      const items  = [];
+
+      if (state.trip.startDate && state.trip.endDate) {
+        items.push({
+          icon:"📅", bg:"var(--navy-light)",
+          title: `${fmtDate(state.trip.startDate)} — ${fmtDate(state.trip.endDate)}`,
+          desc:  `${stats.days}-day itinerary · ${state.trip.destination}`,
+          val:"", color:""
+        });
+      }
+
+      if (stats.budget > 0) {
+        const ok = stats.remaining >= 0;
+        items.push({
+          icon: ok ? "▲" : "▼",
+          bg: ok ? "var(--gain-bg)" : "var(--loss-bg)",
+          title: ok ? "Within Budget" : "Budget Overrun",
+          desc:  ok
+            ? `${fmt(stats.remaining)} remaining of ${fmt(stats.budget)}`
+            : `${fmt(Math.abs(stats.remaining))} over total budget`,
+          val:   fmtPct(stats.pctUsed),
+          color: ok ? "var(--gain)" : "var(--loss)"
+        });
+      }
+
+      items.push({
+        icon:"👥", bg:"var(--navy-light)",
+        title: `${fmt(stats.perTraveler)} per traveler`,
+        desc:  `${fmt(stats.perDay)} per diem across ${stats.days} days`,
+        val:"", color:""
+      });
+
+      if (stats.overCat) {
+        items.push({
+          icon: stats.overCat.icon,
+          bg: "var(--loss-bg)",
+          title: `${stats.overCat.name} — Over Budget`,
+          desc:  `Actual ${fmt(actMap[stats.overCat.id])} vs. ${fmt(stats.overCat.planned)} planned`,
+          val:   "+" + fmt(stats.overAmt),
+          color: "var(--loss)"
+        });
+      }
+
+      if (stats.underCat) {
+        items.push({
+          icon: stats.underCat.icon,
+          bg: "var(--gain-bg)",
+          title: `${stats.underCat.name} — Under Budget`,
+          desc:  `Actual ${fmt(actMap[stats.underCat.id])} vs. ${fmt(stats.underCat.planned)} planned`,
+          val:   fmt(stats.underAmt) + " saved",
+          color: "var(--gain)"
+        });
+      }
+
+      document.getElementById("insightsList").innerHTML = items.map(i => `
+        <div class="insight-item">
+          <div class="insight-icon" style="background:${i.bg}">${i.icon}</div>
+          <div class="insight-text">
+            <div class="insight-title">${esc(i.title)}</div>
+            <div class="insight-desc">${esc(i.desc)}</div>
+          </div>
+          ${i.val ? `<div class="insight-val" style="color:${i.color}">${esc(i.val)}</div>` : ""}
+        </div>`).join("") ||
+        `<div class="empty-state"><div class="empty-desc">Add trip details and expenses to view performance summary</div></div>`;
+    }
+
+    /* ==============================================================
+       RENDER: BUDGET TAB
+       ============================================================== */
+    function renderBudget() {
+      renderTripOverview();
+      renderCategoryList();
+    }
+
+    function renderTripOverview() {
+      const t    = state.trip;
+      const days = tripDays();
+      document.getElementById("tripOverviewDisplay").innerHTML = `
+        <div class="trip-form-grid">
+          <div>
+            <div class="trip-field-label">Trip Name</div>
+            <div class="trip-field-val">${esc(t.name)}</div>
+          </div>
+          <div>
+            <div class="trip-field-label">Destination</div>
+            <div class="trip-field-val">${esc(t.destination)}</div>
+          </div>
+          <div>
+            <div class="trip-field-label">Travel Dates</div>
+            <div class="trip-field-val">${fmtDate(t.startDate)} — ${fmtDate(t.endDate)}</div>
+            <div style="font-size:.72rem;color:var(--text-3);margin-top:2px">${days} day${days!==1?"s":""}</div>
+          </div>
+          <div>
+            <div class="trip-field-label">Travelers</div>
+            <div class="trip-field-val">${t.travelers}</div>
+          </div>
+          <div>
+            <div class="trip-field-label">Total Budget</div>
+            <div class="trip-field-val large">${fmt(t.totalBudget)}</div>
+          </div>
+          <div>
+            <div class="trip-field-label">Daily Allowance</div>
+            <div class="trip-field-val large">${fmt(t.totalBudget / Math.max(1,days))}</div>
+          </div>
+        </div>`;
+    }
+
+    function renderCategoryList() {
+      const actMap = actualByCategory();
+      const el     = document.getElementById("categoryList");
+
+      if (state.categories.length === 0) {
+        el.innerHTML = `<div style="background:var(--surface);padding:3rem 1rem;text-align:center">
+          <div class="empty-icon">📂</div>
+          <div class="empty-title">No categories defined</div>
+          <div class="empty-desc">Click "+ Add Category" to begin allocating your budget</div>
+        </div>`;
+        return;
+      }
+
+      el.innerHTML = state.categories.map(cat => {
+        const planned   = Number(cat.planned)||0;
+        const actual    = actMap[cat.id]||0;
+        const diff      = actual - planned;             // positive = over
+        const pct       = planned > 0 ? actual / planned * 100 : (actual > 0 ? 100 : 0);
+        const fillW     = Math.min(pct, 100);
+        const catColor  = cat.color || "#003366";
+
+        const sideColor = diff > 0 ? "var(--loss)" : diff < 0 ? "var(--gain)" : "var(--border-strong)";
+        const barColor  = pct > 100 ? "var(--loss)" : pct > 75 ? "var(--warn)" : "var(--gain)";
+
+        const diffClass = diff > 0 ? "text-danger" : diff < 0 ? "text-success" : "text-muted";
+        const diffLabel = diff === 0 ? "—" : (diff > 0 ? "+" : "") + fmt(diff);
+        const diffPct   = planned > 0 ? fmtPct(Math.abs(diff) / planned * 100) : "";
+
+        return `
+          <div class="category-card">
+            <div class="category-card-top">
+              <div class="cat-side-bar" style="background:${sideColor}"></div>
+              <div class="category-icon">${cat.icon}</div>
+              <div class="category-info">
+                <div class="category-name">${esc(cat.name)}</div>
+                <div class="category-planned-label">Allocated: ${fmt(planned)}</div>
+              </div>
+              <div class="category-nums">
+                <div class="category-actual-val">${fmt(actual)}</div>
+                <div class="category-planned-val">of ${fmt(planned)}</div>
+              </div>
+              <div class="category-diff-col">
+                <div class="diff-amount ${diffClass}">${diffLabel}</div>
+                <div class="diff-pct ${diffClass}">${diff !== 0 ? diffPct : ""}</div>
+              </div>
+              <div class="category-actions">
+                <button class="btn-icon" title="Edit" onclick="openCategoryModal('${cat.id}')">✏️</button>
+                <button class="btn-icon" title="Note" onclick="toggleNote('${cat.id}')">📝</button>
+                <button class="btn-icon danger" title="Delete" onclick="deleteCategory('${cat.id}')">🗑️</button>
+              </div>
+            </div>
+            <div class="category-progress">
+              <div class="cat-prog-track">
+                <div class="cat-prog-fill" style="width:${fillW}%;background:${barColor}"></div>
+              </div>
+            </div>
+            ${cat.notes ? `
+            <div class="category-notes-row">
+              <textarea class="notes-input" rows="2" onchange="updateNotes('${cat.id}',this.value)"
+                placeholder="Add notes…">${esc(cat.notes)}</textarea>
+            </div>` : ""}
+            <div class="category-notes-row" id="note-row-${cat.id}" style="display:none">
+              <textarea class="notes-input" rows="2" onchange="updateNotes('${cat.id}',this.value)"
+                placeholder="Add notes for this category…"></textarea>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    /* ==============================================================
+       RENDER: EXPENSES TAB
+       ============================================================== */
+    function renderExpenses() {
+      const filterEl = document.getElementById("categoryFilter");
+      const selVal   = filterEl.value;
+      filterEl.innerHTML = `<option value="">All Categories</option>` +
+        state.categories.map(c =>
+          `<option value="${c.id}" ${c.id===selVal?"selected":""}>${c.icon} ${esc(c.name)}</option>`
+        ).join("");
+      filterEl.value = selVal;
+
+      const search  = (document.getElementById("expenseSearch").value||"").toLowerCase().trim();
+      const catFilt = filterEl.value;
+
+      const filtered = state.expenses
+        .filter(e => {
+          if (catFilt && e.category !== catFilt) return false;
+          if (search && !e.description.toLowerCase().includes(search) &&
+              !fmtDate(e.date).toLowerCase().includes(search)) return false;
+          return true;
+        })
+        .slice()
+        .sort((a,b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+
+      const catMap = Object.fromEntries(state.categories.map(c => [c.id,c]));
+      const tbody  = document.getElementById("expenseTableBody");
+      const tfoot  = document.getElementById("expenseTableFoot");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5">
+          <div class="empty-state">
+            <div class="empty-icon">🧾</div>
+            <div class="empty-title">No transactions ${search||catFilt?"match your filters":"recorded"}</div>
+            <div class="empty-desc">${search||catFilt?"Clear the search or filter to see all entries":"Click \"+ Add Expense\" to record your first transaction"}</div>
+          </div>
+        </td></tr>`;
+        tfoot.innerHTML = "";
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(exp => {
+        const cat     = catMap[exp.category];
+        const catBg   = cat ? cat.color + "18" : "#F4F4F4";
+        const catClr  = cat ? cat.color : "#7A8EA6";
+        const catPill = cat
+          ? `<span class="cat-pill" style="background:${catBg};color:${catClr};border-color:${catClr}30">${cat.icon} ${esc(cat.name)}</span>`
+          : `<span class="cat-pill" style="background:#F4F4F4;color:#7A8EA6">Unknown</span>`;
+
+        return `
+          <tr>
+            <td class="expense-date">${fmtDate(exp.date)}</td>
+            <td class="expense-desc">${esc(exp.description)}</td>
+            <td>${catPill}</td>
+            <td class="col-amount">${fmt(Number(exp.amount)||0)}</td>
+            <td>
+              <div class="expense-actions">
+                <button class="btn-icon" title="Edit" onclick="openExpenseModal('${exp.id}')">✏️</button>
+                <button class="btn-icon danger" title="Delete" onclick="deleteExpense('${exp.id}')">🗑️</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join("");
+
+      const total = filtered.reduce((s,e) => s+(Number(e.amount)||0), 0);
+      tfoot.innerHTML = `
+        <tr class="tfoot-row">
+          <td colspan="3">${filtered.length} transaction${filtered.length!==1?"s":""}</td>
+          <td class="col-amount">${fmt(total)}</td>
+          <td></td>
+        </tr>`;
+    }
+
+    /* ==============================================================
+       EXPENSE CRUD
+       ============================================================== */
+    function openExpenseModal(id) {
+      const isEdit = Boolean(id);
+      document.getElementById("expenseModalTitle").textContent = isEdit ? "Edit Transaction" : "Add Transaction";
+      document.getElementById("expenseId").value = id || "";
+
+      const catSel = document.getElementById("expCategory");
+      catSel.innerHTML = state.categories.map(c =>
+        `<option value="${c.id}">${c.icon} ${esc(c.name)}</option>`
+      ).join("");
+
+      if (isEdit) {
+        const exp = state.expenses.find(e => e.id === id);
+        if (!exp) return;
+        document.getElementById("expDate").value     = exp.date;
+        document.getElementById("expAmount").value   = exp.amount;
+        document.getElementById("expCategory").value = exp.category;
+        document.getElementById("expDesc").value     = exp.description;
+      } else {
+        document.getElementById("expDate").value     = new Date().toISOString().slice(0,10);
+        document.getElementById("expAmount").value   = "";
+        document.getElementById("expCategory").value = state.categories[0]?.id || "";
+        document.getElementById("expDesc").value     = "";
+      }
+      openModal("expenseModal");
+    }
+
+    function saveExpense() {
+      const date   = document.getElementById("expDate").value;
+      const amount = parseFloat(document.getElementById("expAmount").value);
+      const cat    = document.getElementById("expCategory").value;
+      const desc   = document.getElementById("expDesc").value.trim();
+
+      if (!date)                        { showToast("Please enter a date","error"); return; }
+      if (isNaN(amount) || amount < 0)  { showToast("Please enter a valid amount","error"); return; }
+      if (!cat)                         { showToast("Please select a category","error"); return; }
+      if (!desc)                        { showToast("Please enter a description","error"); return; }
+
+      const id = document.getElementById("expenseId").value;
+      if (id) {
+        const idx = state.expenses.findIndex(e => e.id === id);
+        if (idx !== -1) state.expenses[idx] = { id, date, category:cat, description:desc, amount };
+        showToast("Transaction updated","success");
+      } else {
+        state.expenses.push({ id:genId("exp"), date, category:cat, description:desc, amount });
+        showToast("Transaction recorded","success");
+      }
+
+      saveState();
+      closeModal("expenseModal");
+      renderExpenses();
+      if (activeTab === "dashboard") renderDashboard();
+      if (activeTab === "budget")    renderCategoryList();
+    }
+
+    function deleteExpense(id) {
+      if (!confirm("Delete this transaction?")) return;
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+      renderExpenses();
+      if (activeTab === "dashboard") renderDashboard();
+      if (activeTab === "budget")    renderCategoryList();
+      showToast("Transaction deleted");
+    }
+
+    /* ==============================================================
+       CATEGORY CRUD
+       ============================================================== */
+    function openCategoryModal(id) {
+      const isEdit = Boolean(id);
+      document.getElementById("categoryModalTitle").textContent = isEdit ? "Edit Category" : "Add Category";
+      document.getElementById("categoryId").value = id || "";
+
+      let currentEmoji = "📦";
+      if (isEdit) {
+        const cat = state.categories.find(c => c.id === id);
+        if (cat) currentEmoji = cat.icon;
+      }
+      document.getElementById("emojiPicker").innerHTML = EMOJI_OPTS.map(e =>
+        `<div class="emoji-opt ${e===currentEmoji?"selected":""}" onclick="selectEmoji(this,'${e}')" data-emoji="${e}">${e}</div>`
+      ).join("");
+
+      if (isEdit) {
+        const cat = state.categories.find(c => c.id === id);
+        if (!cat) return;
+        document.getElementById("catName").value    = cat.name;
+        document.getElementById("catPlanned").value = cat.planned;
+        document.getElementById("catColor").value   = cat.color || "#003366";
+        document.getElementById("catNotes").value   = cat.notes || "";
+      } else {
+        document.getElementById("catName").value    = "";
+        document.getElementById("catPlanned").value = "";
+        document.getElementById("catColor").value   = "#003366";
+        document.getElementById("catNotes").value   = "";
+      }
+      openModal("categoryModal");
+    }
+
+    function selectEmoji(el) {
+      document.querySelectorAll(".emoji-opt").forEach(e => e.classList.remove("selected"));
+      el.classList.add("selected");
+    }
+
+    function saveCategory() {
+      const name    = document.getElementById("catName").value.trim();
+      const planned = parseFloat(document.getElementById("catPlanned").value) || 0;
+      const color   = document.getElementById("catColor").value;
+      const notes   = document.getElementById("catNotes").value.trim();
+      const emoji   = document.querySelector(".emoji-opt.selected")?.dataset.emoji || "📦";
+      const id      = document.getElementById("categoryId").value;
+
+      if (!name) { showToast("Please enter a category name","error"); return; }
+
+      if (id) {
+        const idx = state.categories.findIndex(c => c.id === id);
+        if (idx !== -1) state.categories[idx] = { id, name, icon:emoji, planned, color, notes };
+        showToast("Category updated","success");
+      } else {
+        state.categories.push({ id:genId("cat"), name, icon:emoji, planned, color, notes });
+        showToast("Category added","success");
+      }
+
+      saveState();
+      closeModal("categoryModal");
+      renderBudget();
+      if (activeTab === "dashboard") renderDashboard();
+      renderExpenses();
+    }
+
+    function deleteCategory(id) {
+      const cat      = state.categories.find(c => c.id === id);
+      if (!cat) return;
+      const expCount = state.expenses.filter(e => e.category === id).length;
+      const msg = expCount > 0
+        ? `Delete "${cat.name}"? This will also remove ${expCount} associated transaction${expCount!==1?"s":""}. This cannot be undone.`
+        : `Delete "${cat.name}"?`;
+      if (!confirm(msg)) return;
+      state.categories = state.categories.filter(c => c.id !== id);
+      state.expenses   = state.expenses.filter(e => e.category !== id);
+      saveState();
+      renderBudget();
+      if (activeTab === "dashboard") renderDashboard();
+      renderExpenses();
+      showToast("Category removed");
+    }
+
+    function toggleNote(catId) {
+      const row    = document.getElementById("note-row-" + catId);
+      if (!row) return;
+      const hidden = row.style.display === "none" || !row.style.display;
+      row.style.display = hidden ? "block" : "none";
+      if (hidden) row.querySelector("textarea").focus();
+    }
+
+    function updateNotes(catId, value) {
+      const idx = state.categories.findIndex(c => c.id === catId);
+      if (idx !== -1) { state.categories[idx].notes = value; saveState(); }
+    }
+
+    /* ==============================================================
+       TRIP MODAL
+       ============================================================== */
+    function openTripModal() {
+      const t = state.trip;
+      document.getElementById("tripName").value      = t.name;
+      document.getElementById("tripDest").value      = t.destination;
+      document.getElementById("tripStart").value     = t.startDate;
+      document.getElementById("tripEnd").value       = t.endDate;
+      document.getElementById("tripTravelers").value = t.travelers;
+      document.getElementById("tripBudget").value    = t.totalBudget;
+      openModal("tripModal");
+    }
+
+    function saveTrip() {
+      const name      = document.getElementById("tripName").value.trim();
+      const dest      = document.getElementById("tripDest").value.trim();
+      const startDate = document.getElementById("tripStart").value;
+      const endDate   = document.getElementById("tripEnd").value;
+      const travelers = parseInt(document.getElementById("tripTravelers").value)||1;
+      const budget    = parseFloat(document.getElementById("tripBudget").value)||0;
+
+      if (!name) { showToast("Please enter a trip name","error"); return; }
+      if (startDate && endDate && endDate < startDate) {
+        showToast("Return date must be after departure","error"); return;
+      }
+
+      state.trip = { name, destination:dest, startDate, endDate, travelers, totalBudget:budget };
+      saveState();
+      closeModal("tripModal");
+      renderHeader();
+      renderBudget();
+      if (activeTab === "dashboard") renderDashboard();
+      showToast("Trip details updated","success");
+    }
+
+    /* ==============================================================
+       RESET
+       ============================================================== */
+    function confirmReset() { openModal("resetModal"); }
+
+    function doReset() {
+      state = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      saveState();
+      closeModal("resetModal");
+      renderHeader();
+      renderTab(activeTab);
+      renderExpenses();
+      showToast("Demo data restored","success");
+    }
+
+    /* ==============================================================
+       CSV EXPORT
+       ============================================================== */
+    function exportCSV() {
+      const catMap = Object.fromEntries(state.categories.map(c => [c.id,c]));
+      const rows   = [["Date","Category","Description","Amount (USD)"]];
+
+      [...state.expenses]
+        .sort((a,b) => a.date < b.date ? -1 : 1)
+        .forEach(e => {
+          const cat = catMap[e.category];
+          rows.push([
+            e.date,
+            cat ? cat.name : "Unknown",
+            e.description.replace(/"/g,'""'),
+            Number(e.amount).toFixed(2)
+          ]);
+        });
+
+      const csv  = rows.map(r => r.map(c => `"${c}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type:"text/csv" });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      a.href     = url;
+      a.download = `${state.trip.name.replace(/\s+/g,"-")}-expenses.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV exported","success");
+    }
+
+    /* ==============================================================
+       MODAL HELPERS
+       ============================================================== */
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    document.querySelectorAll(".modal-overlay").forEach(o =>
+      o.addEventListener("click", e => { if (e.target === o) closeModal(o.id); })
+    );
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape")
+        document.querySelectorAll(".modal-overlay.open").forEach(m => closeModal(m.id));
+    });
+
+    /* ==============================================================
+       TOAST
+       ============================================================== */
+    let _toastTimer = null;
+    function showToast(msg, type = "") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className   = `toast ${type}`;
+      void el.offsetWidth;
+      el.classList.add("show");
+      if (_toastTimer) clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    /* ==============================================================
+       SECURITY — HTML escape user-supplied strings before rendering
+       ============================================================== */
+    function esc(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#39;");
+    }
+
+    /* ==============================================================
+       INIT
+       ============================================================== */
+    function init() {
+      loadState();
+      renderHeader();
+      renderDashboard();
+      renderExpenses(); // pre-populate category filter dropdown
+    }
+
+    init();
+  </script>
+</body>
+</html>
